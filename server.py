@@ -294,6 +294,30 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": True})
         return self._json({"error": "not found"}, 404)
 
+
+def _register_webhook():
+    """On startup, point Telegram at this server and set the menu button."""
+    if not BOT_TOKEN or not WEBAPP_URL:
+        return
+    import threading, urllib.request, urllib.parse
+    def run():
+        try:
+            url = WEBAPP_URL.rstrip("/") + "/webhook"
+            data = urllib.parse.urlencode({"url": url}).encode()
+            urllib.request.urlopen(f"https://api.telegram.org/bot{BOT_TOKEN}/setWebhook",
+                                   data=data, timeout=20).read()
+            import json as _json
+            payload = _json.dumps({"menu_button": {"type": "web_app",
+                "text": "🎯 Open Tasks", "web_app": {"url": WEBAPP_URL}}}).encode()
+            req = urllib.request.Request(
+                f"https://api.telegram.org/bot{BOT_TOKEN}/setChatMenuButton",
+                data=payload, headers={"Content-Type": "application/json"})
+            urllib.request.urlopen(req, timeout=20).read()
+            print("webhook registered:", url)
+        except Exception as e:
+            print("webhook registration failed:", e)
+    threading.Thread(target=run, daemon=True).start()
+
 if __name__ == "__main__":
     print(f"FoxiTasks on port {PORT} — {'Telegram auth ON' if BOT_TOKEN else 'DEV MODE'}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
