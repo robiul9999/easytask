@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>EasyTask 🦊</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body { font-family:'Segoe UI',system-ui,sans-serif; background:#0a0a0c; color:#fff; min-height:100vh; padding:16px 14px 96px; }
+  .wrap { max-width:440px; margin:0 auto; }
+  .profile { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+  .avatar { width:58px; height:58px; border-radius:50%; border:3px solid #ff6b35; background:linear-gradient(135deg,#ff9f1a,#f107a3); display:grid; place-items:center; font-size:26px; flex-shrink:0; }
+  .pname { font-size:20px; font-weight:900; }
+  .level { display:flex; align-items:center; gap:8px; margin-top:4px; font-size:13px; }
+  .lv { background:#ff6b35; border-radius:8px; padding:2px 8px; font-weight:900; font-size:12px; }
+  .lbar { width:70px; height:6px; background:#333; border-radius:99px; overflow:hidden; }
+  .lbar div { height:100%; background:linear-gradient(90deg,#ffb703,#ff6b35); }
+  .lname { color:#ffb703; font-weight:800; }
+  .stats { display:flex; gap:10px; margin-bottom:12px; }
+  .stat { flex:1; background:#15151a; border:1px solid #23232b; border-radius:18px; padding:16px 10px; text-align:center; }
+  .stat .num { font-size:26px; font-weight:900; }
+  .stat .lbl { color:#9a9aa5; font-size:13px; margin-top:4px; font-weight:700; }
+  .green { color:#2ee6a8; } .gold { color:#ffb703; } .orange { color:#ff7b54; }
+  .ticker { text-align:center; font-size:13.5px; font-weight:800; color:#d8d8e0; padding:10px 0 14px; border-bottom:1px solid #23232b; margin-bottom:14px; }
+  .ticker b { color:#ff7b54; }
+  .checkin { background:#15151a; border:1px solid #23232b; border-radius:18px; padding:16px; display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+  .checkin .info { flex:1; } .checkin .t { font-weight:900; font-size:17px; }
+  .checkin .s { color:#9a9aa5; font-size:13.5px; margin-top:2px; }
+  .checkbtn { width:56px; height:44px; border-radius:14px; border:1px solid #1f5c46; background:#0d2b21; color:#2ee6a8; font-size:20px; cursor:pointer; }
+  .checkbtn:disabled { opacity:.45; }
+  .banner { background:linear-gradient(135deg,#2b1608,#1a1033); border:1px solid #3a2a4d; border-radius:20px; padding:18px; margin-bottom:18px; position:relative; overflow:hidden; }
+  .banner .tag { background:#3a2408; color:#ff9f1a; font-weight:900; font-size:12px; border-radius:8px; padding:3px 10px; display:inline-block; letter-spacing:1px; }
+  .banner h2 { font-size:21px; margin:10px 0 6px; line-height:1.3; }
+  .banner .prize { font-size:38px; font-weight:900; color:#2ee6a8; }
+  .banner p { color:#b8b8c4; font-size:14px; margin:6px 0 14px; max-width:75%; }
+  .joinbtn { background:linear-gradient(180deg,#ff9f1a,#ff6b35); border:none; color:#fff; font-weight:900; font-size:16px; border-radius:99px; padding:12px 34px; cursor:pointer; box-shadow:0 6px 18px rgba(255,107,53,.4); }
+  .banner .fox { position:absolute; right:14px; bottom:10px; font-size:64px; }
+  .hot { font-weight:900; letter-spacing:1px; margin:6px 0 12px; font-size:16px; }
+  .task { background:#15151a; border:1px solid #23232b; border-radius:18px; padding:16px; display:flex; align-items:center; gap:13px; margin-bottom:12px; }
+  .task .icon { font-size:26px; width:52px; height:52px; background:#1e1e26; border-radius:14px; display:grid; place-items:center; flex-shrink:0; }
+  .task .info { flex:1; min-width:0; }
+  .task .title { font-weight:800; font-size:16px; }
+  .task .reward { font-size:14.5px; font-weight:800; margin-top:5px; }
+  .startbtn { background:linear-gradient(180deg,#ff9f1a,#ff6b35); border:none; color:#fff; font-weight:900; font-size:15px; letter-spacing:.5px; border-radius:99px; padding:13px 24px; cursor:pointer; box-shadow:0 6px 18px rgba(255,107,53,.35); flex-shrink:0; }
+  .startbtn.claim { background:linear-gradient(180deg,#2ee66b,#12b76a); box-shadow:0 6px 18px rgba(46,230,107,.3); }
+  .startbtn.done { background:#23232b; color:#9be7b8; box-shadow:none; }
+  .startbtn:disabled { opacity:.6; }
+  .card { background:#15151a; border:1px solid #23232b; border-radius:18px; padding:16px; margin-bottom:12px; }
+  .card h3 { margin-bottom:8px; }
+  input { width:100%; padding:12px; border-radius:12px; border:1px solid #33333f; background:#0d0d10; color:#fff; font-size:15px; margin-bottom:10px; }
+  .wide { width:100%; padding:14px; font-size:16px; }
+  .msg { text-align:center; color:#ffd9ec; font-weight:700; min-height:22px; margin-top:8px; font-size:14px; }
+  .row { display:flex; justify-content:space-between; padding:9px 2px; border-bottom:1px solid #23232b; font-weight:700; }
+  .tabs { position:fixed; left:0; right:0; bottom:0; background:#0d0d10; display:flex; border-top:1px solid #23232b; padding-bottom:env(safe-area-inset-bottom); }
+  .tabs button { flex:1; background:none; border:none; color:#8a8a96; font-size:11px; font-weight:900; letter-spacing:1px; padding:10px 0 12px; cursor:pointer; }
+  .tabs button .ic { font-size:21px; display:block; margin-bottom:2px; }
+  .tabs button.sel { color:#ff7b54; box-shadow:inset 0 3px 0 #ff6b35; }
+  .page { display:none; } .page.sel { display:block; }
+  .note { text-align:center; font-size:12px; color:#8a8a96; margin-top:14px; line-height:1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="page sel" id="page-home">
+    <div class="profile">
+      <div class="avatar">🦊</div>
+      <div>
+        <div class="pname" id="pname">Player</div>
+        <div class="level"><span class="lv" id="lv">LV.1</span>
+          <span class="lbar"><div id="lfill" style="width:20%"></div></span>
+          <span class="lname" id="lname">Newbie</span></div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="num green" id="statPoints">0</div><div class="lbl">🪙 Points</div></div>
+      <div class="stat"><div class="num gold" id="statEarned">0</div><div class="lbl">⭐ Earned</div></div>
+      <div class="stat"><div class="num orange" id="statDone">0</div><div class="lbl">✔ Done</div></div>
+    </div>
+    <div class="ticker" id="ticker">🎉 Complete tasks and earn points every day</div>
+    <div class="checkin">
+      <div class="info"><div class="t">Daily Check-in ›</div>
+        <div class="s" id="checkinSub">Total 0 days | Streak 0 days</div></div>
+      <button class="checkbtn" id="checkBtn">✔</button>
+    </div>
+    <div class="banner">
+      <span class="tag">OFFICIAL</span>
+      <h2>Invite friends, earn together</h2>
+      <div class="prize">+1,000</div>
+      <p>Points for you and your friend when they join with your link</p>
+      <button class="joinbtn" id="bannerJoin">Join</button>
+      <div class="fox">🦊</div>
+    </div>
+    <div class="hot">🔥 HOT TASKS</div>
+    <div id="list"></div>
+    <div class="msg" id="msg">Loading tasks…</div>
+  </div>
+
+  <div class="page" id="page-tasks">
+    <div class="hot">🎯 ALL TASKS</div>
+    <div id="list2"></div>
+    <div class="msg" id="msg2"></div>
+  </div>
+
+  <div class="page" id="page-rank">
+    <div class="hot">🏆 RANK</div>
+    <div class="card"><div id="board">Loading…</div></div>
+  </div>
+
+  <div class="page" id="page-activity">
+    <div class="hot">📅 ACTIVITY</div>
+    <div class="card">
+      <h3>👥 Invite friends</h3>
+      <p style="color:#b8b8c4;font-size:14px;margin-bottom:12px;">You both get <b>1,000</b> points when a friend joins.</p>
+      <input id="refLink" type="text" readonly>
+      <button class="startbtn wide" id="copyBtn">Copy invite link</button>
+      <div class="msg" id="fMsg"></div>
+      <div class="row"><span>Friends invited</span><span id="invited">0</span></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-profile">
+    <div class="hot">👤 PROFILE</div>
+    <div class="card">
+      <h3>💸 Request withdrawal</h3>
+      <p style="color:#b8b8c4;font-size:14px;margin-bottom:12px;">Minimum <b id="minW">5,000</b> points. The admin reviews requests and pays manually.</p>
+      <input id="wAmount" type="number" placeholder="Amount (points)">
+      <input id="wWallet" type="text" placeholder="Your USDT wallet address (BEP-20)">
+      <button class="startbtn wide" id="wBtn">Request withdrawal</button>
+      <div class="msg" id="wMsg"></div>
+    </div>
+    <p class="note">Points are for fun and admin rewards — no guaranteed cash value.<br>Never pay anyone to "unlock" earnings.</p>
+  </div>
+</div>
+
+<div class="tabs">
+  <button data-page="home" class="sel"><span class="ic">🏠</span>HOME</button>
+  <button data-page="tasks"><span class="ic">🎯</span>TASKS</button>
+  <button data-page="rank"><span class="ic">🏆</span>RANK</button>
+  <button data-page="activity"><span class="ic">📅</span>ACTIVITY</button>
+  <button data-page="profile"><span class="ic">👤</span>PROFILE</button>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const opened = {};
+let state = {};
+async function api(path, opts) {
+  opts = opts || {};
+  opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers || {});
+  if (tg && tg.initData) opts.headers['X-Telegram-Init-Data'] = tg.initData;
+  const res = await fetch(path, opts);
+  return res.json();
+}
+const fmt = n => (n||0).toLocaleString('en-US');
+const $ = id => document.getElementById(id);
+function msg(t) { $('msg').textContent = t; $('msg2').textContent = t; }
+const LEVELS = [[0,'Newbie'],[1000,'Beginner'],[5000,'Explorer'],[15000,'Pro'],[50000,'Master'],[150000,'Legend']];
+function applyState(d) {
+  state = Object.assign(state, d);
+  $('statPoints').textContent = fmt(d.balance);
+  $('statEarned').textContent = fmt(d.total_earned);
+  if (d.name) $('pname').textContent = d.name;
+  let lv = 1, lname = 'Newbie', next = 1000;
+  LEVELS.forEach((L,i) => { if ((d.total_earned||0) >= L[0]) { lv = i+1; lname = L[1]; next = (LEVELS[i+1]||[L[0]*2])[0]; } });
+  $('lv').textContent = 'LV.' + lv;
+  $('lname').textContent = lname;
+  $('lfill').style.width = Math.min(100, (d.total_earned||0) / next * 100) + '%';
+  if (d.checkin_total !== undefined)
+    $('checkinSub').textContent = `Total ${d.checkin_total} days | Streak ${d.checkin_streak} days`;
+  if (d.checked_today) $('checkBtn').disabled = true;
+  if (d.min_withdraw) $('minW').textContent = fmt(d.min_withdraw);
+  if (d.invited !== undefined) $('invited').textContent = d.invited;
+  if (d.ref_code) $('refLink').value = d.bot_username
+    ? `https://t.me/${d.bot_username}?start=ref_${d.ref_code}` : `ref_${d.ref_code}`;
+  if (d.tasks) $('statDone').textContent = d.tasks.filter(t => t.claimed).length;
+}
+function taskEl(t) {
+  const el = document.createElement('div');
+  el.className = 'task';
+  el.innerHTML = `<span class="icon">${t.icon}</span><span class="info">
+    <div class="title">${t.title}</div>
+    <div class="reward"><span class="green">+${fmt(t.reward)}</span> <span class="gold">points</span></div></span>`;
+  const b = document.createElement('button');
+  if (t.claimed) { b.className='startbtn done'; b.textContent='DONE ✓'; b.disabled=true; }
+  else {
+    b.className='startbtn'; b.textContent='START';
+    b.onclick = () => {
+      opened[t.id] = Date.now();
+      if (tg && tg.openLink) tg.openLink(t.url); else window.open(t.url,'_blank');
+      b.className='startbtn claim'; b.textContent='CLAIM';
+      b.onclick = () => claim(t,b);
+      msg('Finish the task, come back and tap CLAIM 🎁');
+    };
+  }
+  el.appendChild(b);
+  return el;
+}
+async function load() {
+  let d;
+  try { d = await api('/api/state'); } catch(e) { d = {}; }
+  if (!d.tasks) { msg('Open this from the Telegram bot to see tasks.'); return; }
+  applyState(d);
+  $('list').innerHTML = ''; $('list2').innerHTML = '';
+  d.tasks.slice(0,3).forEach(t => $('list').appendChild(taskEl(t)));
+  d.tasks.forEach(t => $('list2').appendChild(taskEl(t)));
+  msg(d.tasks.every(t=>t.claimed) ? 'All tasks done — great job! 🎉' : '');
+}
+async function claim(t,b) {
+  if (Date.now() - (opened[t.id]||0) < 8000) { msg('Please complete the task first 🙂'); return; }
+  b.disabled = true; b.textContent = '…';
+  let d;
+  try { d = await api('/api/claim',{method:'POST',body:JSON.stringify({task_id:t.id})}); }
+  catch(e) { d = {error:'network'}; }
+  if (d.error) { msg(d.error==='already claimed' ? 'Already claimed ✓' : 'Could not claim — try again.');
+    b.disabled=false; b.textContent='CLAIM'; return; }
+  msg(`🎉 +${fmt(d.reward)} points added!`);
+  load();
+}
+$('checkBtn').onclick = async () => {
+  let d;
+  try { d = await api('/api/checkin',{method:'POST',body:'{}'}); } catch(e) { d = {error:'network'}; }
+  if (d.error) { msg(d.error); return; }
+  applyState(d);
+  $('checkBtn').disabled = true;
+  msg(`🎉 Daily check-in: +${fmt(d.reward)} points!`);
+};
+$('bannerJoin').onclick = () => document.querySelector('[data-page="activity"]').click();
+$('wBtn').onclick = async () => {
+  const amount = parseInt($('wAmount').value,10), wallet = $('wWallet').value.trim();
+  let d;
+  try { d = await api('/api/withdraw',{method:'POST',body:JSON.stringify({amount,wallet})}); }
+  catch(e) { d = {error:'network'}; }
+  if (d.error) { $('wMsg').textContent = d.error; return; }
+  applyState(d);
+  $('wMsg').textContent = `✅ Request sent for ${fmt(d.requested)} points. Admin will review it.`;
+};
+$('copyBtn').onclick = async () => {
+  try { await navigator.clipboard.writeText($('refLink').value); $('fMsg').textContent='Link copied ✓'; }
+  catch(e) { $('refLink').select(); $('fMsg').textContent='Copy the link above'; }
+};
+document.querySelectorAll('.tabs button').forEach(btn => {
+  btn.onclick = async () => {
+    document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('sel'));
+    btn.classList.add('sel');
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('sel'));
+    $('page-'+btn.dataset.page).classList.add('sel');
+    if (btn.dataset.page === 'rank') {
+      let d; try { d = await api('/api/leaderboard'); } catch(e) { d = {}; }
+      $('board').innerHTML = (d.leaderboard||[]).map(r =>
+        `<div class="row"><span>#${r.rank} ${r.name}</span><span class="gold">${fmt(r.total_earned)}</span></div>`).join('')
+        || 'No players yet.';
+    }
+  };
+});
+load();
+</script>
+</body>
+</html>
